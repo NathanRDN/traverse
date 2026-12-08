@@ -1,0 +1,34 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS universal build
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
+          rustup target add --toolchain stable aarch64-apple-darwin x86_64-apple-darwin
+      - name: Check formatting and lint
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test the Rust engine
+        run: cargo test --locked
+      - name: Build and verify the universal app
+        run: |
+          ./build.sh --universal
+          architectures="$(xcrun lipo -archs dist/Traverse.app/Contents/MacOS/Traverse)"
+          [[ " $architectures " == *" arm64 "* && " $architectures " == *" x86_64 "* ]]
+          codesign --verify --strict --all-architectures dist/Traverse.app

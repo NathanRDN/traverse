@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a gesture, window placement or installation issue.
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the gesture, where the pointer was and which app owned the window.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Traverse version, macOS version and input device
+      placeholder: 1.0.4, macOS 15, built-in trackpad
+    validations:
+      required: true
