@@ -45,7 +45,7 @@ Open **Réglages… › Général** from the Traverse menu.
 
 - Turn off **Afficher l’aperçu du placement** to hide the overlay. Lift your fingers to apply the placement, including after a turn.
 - Enable **Lancer Traverse à l’ouverture de session** to start Traverse when you log in to your Mac.
-- **Vérifier les mises à jour chaque semaine** is on by default. While Traverse is running, it checks GitHub at most once every seven days, including across relaunches. A newer stable release triggers a prompt with a link to its download. The network process exits after each check.
+- **Vérifier les mises à jour chaque semaine** is on by default. While Traverse is running, it automatically checks GitHub at most once every seven days, including across relaunches. A newer stable release triggers a prompt with a link to its download. Select **Vérifier maintenant** to check immediately, even when weekly checks are off. The network process exits after each check.
 
 ## Built for the menu bar
 

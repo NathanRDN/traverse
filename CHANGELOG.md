@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Check for updates on demand in **Général**, including when weekly checks are off.
+
 ## 1.0.6
 
 - Simplify settings to two tabs, **Gestes** and **Général**. Existing grid and keyboard preferences still apply.

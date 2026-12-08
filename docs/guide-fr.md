@@ -18,7 +18,8 @@ Dans la barre des menus, ouvrir **Traverse › Réglages… › Général**.
 
 - Décocher **Afficher l’aperçu du placement** pour masquer le cadre pendant le geste. Lever les doigts applique le placement choisi.
 - Cocher **Lancer Traverse à l’ouverture de session** pour retrouver Traverse après la connexion au Mac. Si macOS demande une confirmation, cliquer sur **Autoriser dans macOS…**.
-- **Vérifier les mises à jour chaque semaine** est activé par défaut. Traverse consulte GitHub au premier lancement de cette version, puis au plus une fois tous les sept jours pendant son utilisation. Si une nouvelle version stable est disponible, une fenêtre propose d’ouvrir sa page de téléchargement.
+- **Vérifier les mises à jour chaque semaine** est activé par défaut. Traverse consulte automatiquement GitHub au premier lancement de cette version, puis au plus une fois tous les sept jours pendant son utilisation. Si une nouvelle version stable est disponible, une fenêtre propose d’ouvrir sa page de téléchargement.
+- Cliquer sur **Vérifier maintenant** pour lancer une vérification immédiate, même si la case hebdomadaire est décochée.
 
 ## Gestes
 

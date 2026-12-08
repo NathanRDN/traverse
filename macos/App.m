@@ -62,6 +62,8 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     TRWindowManager *_manager;
     TRInput *_input;
     TRUpdates *_updates;
+    __weak NSButton *_checkNowButton;
+    __weak NSTextField *_updateStatus;
     __weak NSButton *_loginButton;
     __weak NSButton *_loginApproval;
     NSStatusItem *_statusItem;
@@ -124,6 +126,19 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
 }
 
 - (void)woke:(NSNotification *)notification { [_updates reschedule]; }
+
+- (void)checkNow:(NSButton *)sender {
+    sender.enabled = NO;
+    _updateStatus.stringValue = @"Vérification en cours…";
+    [_updates checkNowWithCompletion:^(TRUpdateResult result) {
+        self->_checkNowButton.enabled = YES;
+        switch (result) {
+            case TRUpdateCurrent: self->_updateStatus.stringValue = @"Traverse est à jour."; break;
+            case TRUpdateAvailable: self->_updateStatus.stringValue = @"Une mise à jour est disponible."; break;
+            case TRUpdateCheckFailed: self->_updateStatus.stringValue = @"Impossible de vérifier les mises à jour. Réessaie plus tard."; break;
+        }
+    }];
+}
 
 - (void)offerUpdate:(NSString *)version url:(NSURL *)url {
     NSAlert *alert = [NSAlert new];
@@ -457,8 +472,14 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     [self refreshLogin];
 
     Label(card, @"Mises à jour", NSMakeRect(18, 92, 260, 22), 17, NSFontWeightSemibold, Paper());
-    [self check:@"Vérifier les mises à jour chaque semaine" key:@"WeeklyUpdates" inView:card at:NSMakeRect(18, 60, 420, 22)];
-    [self line:@"Traverse te prévient quand une nouvelle version est disponible sur GitHub." in:card y:36];
+    [self check:@"Vérifier les mises à jour chaque semaine" key:@"WeeklyUpdates" inView:card at:NSMakeRect(18, 60, 355, 22)];
+    NSButton *checkNow = [NSButton buttonWithTitle:@"Vérifier maintenant" target:self action:@selector(checkNow:)];
+    checkNow.frame = NSMakeRect(395, 55, 207, 32);
+    checkNow.enabled = !_updates.manualCheckPending;
+    [card addSubview:checkNow];
+    _checkNowButton = checkNow;
+    NSString *status = _updates.manualCheckPending ? @"Vérification en cours…" : @"Traverse recherche les nouvelles versions sur GitHub.";
+    _updateStatus = Label(card, status, NSMakeRect(19, 36, 582, 16), 12, NSFontWeightRegular, Faint());
 }
 @end
 

@@ -39,6 +39,8 @@ static NSString *LatestVersion(void) {
     NSString *_installedVersion;
     void (^_updateAvailable)(NSString *, NSURL *);
     NSTimer *_timer;
+    BOOL _checking;
+    TRUpdateCompletion _manualCompletion;
 }
 
 - (instancetype)initWithDefaults:(NSUserDefaults *)defaults
@@ -52,6 +54,42 @@ static NSString *LatestVersion(void) {
     return self;
 }
 
+- (BOOL)manualCheckPending { return _manualCompletion != nil; }
+
+- (void)checkNowWithCompletion:(TRUpdateCompletion)completion {
+    if (self.manualCheckPending) return;
+    _manualCompletion = [completion copy];
+    [self startCheck];
+}
+
+- (void)startCheck {
+    // A click during a scheduled check shares the pending request.
+    if (_checking) return;
+    _checking = YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSString *version = LatestVersion();
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self finishCheckWithVersion:version];
+        });
+    });
+}
+
+- (void)finishCheckWithVersion:(NSString *)version {
+    _checking = NO;
+    TRUpdateCompletion completion = _manualCompletion;
+    _manualCompletion = nil;
+    TRUpdateResult result = TRUpdateCheckFailed;
+    if (version && IsStableVersion(_installedVersion)) {
+        result = [version compare:_installedVersion options:NSNumericSearch] == NSOrderedDescending
+                 ? TRUpdateAvailable : TRUpdateCurrent;
+    }
+    if (completion) completion(result);
+    if (result == TRUpdateAvailable && (completion || [_defaults boolForKey:@"WeeklyUpdates"])) {
+        NSURL *url = [NSURL URLWithString:[ReleasesURL stringByAppendingFormat:@"tag/v%@", version]];
+        _updateAvailable(version, url);
+    }
+}
+
 - (void)reschedule {
     [_timer invalidate];
     _timer = nil;
@@ -63,17 +101,7 @@ static NSString *LatestVersion(void) {
         // Record attempts before starting I/O so offline launches also respect the weekly limit.
         last = now;
         [_defaults setObject:last forKey:@"LastUpdateAttempt"];
-        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-            NSString *version = LatestVersion();
-            if (!version) return;
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if ([self->_defaults boolForKey:@"WeeklyUpdates"] && IsStableVersion(self->_installedVersion) &&
-                    [version compare:self->_installedVersion options:NSNumericSearch] == NSOrderedDescending) {
-                    NSURL *url = [NSURL URLWithString:[ReleasesURL stringByAppendingFormat:@"tag/v%@", version]];
-                    self->_updateAvailable(version, url);
-                }
-            });
-        });
+        [self startCheck];
     } else if ([last compare:now] == NSOrderedDescending) {
         last = now;
         [_defaults setObject:last forKey:@"LastUpdateAttempt"];
