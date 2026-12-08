@@ -28,7 +28,7 @@ Dans la barre des menus, ouvrir **Traverse › Réglages… › Général**.
 | ↖ ↗ ↙ ↘ | Coin correspondant |
 | ↑ ou ↓ | Remplir l’écran ou minimiser |
 | Pincer ou écarter | Fermer la fenêtre ou basculer le plein écran |
-| ⌥ + glisser | Placer dans la grille choisie. En 3 × 2, ← et → utilisent une colonne entière. |
+| ⌥ + glisser | Placer dans la grille active (2 × 2 par défaut). En 3 × 2, ← et → utilisent une colonne entière. |
 | ⇧ + glisser | Déplacer vers l’écran voisin dans cette direction |
 | ⌃ + glisser horizontalement | Changer de bureau |
 | ⌃⇧ + glisser horizontalement | Déplacer la fenêtre vers le bureau voisin. Placer le pointeur sur une zone vide de la barre de titre. |
@@ -42,7 +42,7 @@ Sur l’icône d’une app ouverte dans le Dock, glisser vers le haut affiche se
 
 ## Clavier et grille
 
-- **⌥⌘ + direction** déplace la fenêtre active. **⇧⌥⌘ + direction** l’envoie sur l’écran voisin. Les flèches, WASD et IJKL sont disponibles.
+- **⌥⌘ + direction** déplace la fenêtre active. **⇧⌥⌘ + direction** l’envoie sur l’écran voisin. Les touches de direction sont les flèches par défaut.
 - **⌥⌘ + 1–9** place la fenêtre dans une disposition courante. **⇧⌥⌘ + 1–9** choisit une case de la grille. Les positions se lisent de gauche à droite et de haut en bas.
 - **⌥⌘F** bascule le plein écran. **⌥⌘Z** restaure le cadre d’origine d’une fenêtre placée par Traverse.
 - **⌥⌘G** affiche ou masque les séparateurs. Faire glisser une poignée pour redimensionner ensemble les fenêtres placées le long du séparateur. Les séparateurs sont réglables par écran.

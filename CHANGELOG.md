@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Simplify settings to two tabs, **Gestes** and **Général**. Existing grid and keyboard preferences still apply.
+
 ## 1.0.5
 
 - Manage placement previews and launch at login in the new **Général** settings tab.

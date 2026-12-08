@@ -33,11 +33,11 @@ The release is ad-hoc signed and has not been notarized. macOS may ask you to re
 | ← or → | Place it on the left or right half |
 | ↑ or ↓ | Fill the screen or minimize |
 | ↑, then ← in one movement | Preview the upper-left corner and place it on release |
-| ⌥ + swipe | Use the selected 2 × 2, 3 × 2 or 3 × 3 grid |
+| ⌥ + swipe | Place it in the active grid (2 × 2 by default) |
 | ⇧ + swipe | Move to a neighboring display |
 | Pinch in or out | Close the window or toggle full screen |
 
-Change each swipe axis independently in **Gestes**. Configure global shortcuts and spacing in **Grille et clavier**. Use **⌥⌘Z** to restore the previous window size and **⌥⌘G** to show shared dividers. Spaces gestures use the macOS Mission Control shortcuts. Some apps enforce a minimum window size.
+Change each swipe axis independently in **Gestes**. Use **⌥⌘Z** to restore the previous window size and **⌥⌘G** to show shared dividers. Spaces gestures use the macOS Mission Control shortcuts. Some apps enforce a minimum window size.
 
 ## Preferences
 

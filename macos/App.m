@@ -31,46 +31,26 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
 }
 
 @interface TRDiagram : NSView
-@property(nonatomic) NSInteger grid;
-@property(nonatomic) BOOL compass;
 @end
 
 @implementation TRDiagram
 - (void)drawRect:(NSRect)dirty {
-    if (self.compass) {
-        CGFloat cx = NSMidX(self.bounds), cy = NSMidY(self.bounds) + 2;
-        NSRect screen = NSMakeRect(cx - 36, cy - 25, 72, 50);
-        [[Mint() colorWithAlphaComponent:0.23] setFill];
-        [[NSBezierPath bezierPathWithRoundedRect:screen xRadius:9 yRadius:9] fill];
-        [Mint() setStroke];
-        NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:screen xRadius:9 yRadius:9];
-        path.lineWidth = 1.5;
-        [path stroke];
-        [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(cx - 28, cy + 14, 56, 4) xRadius:2 yRadius:2] fill];
-        NSArray<NSString *> *arrows = @[@"↑", @"↗", @"→", @"↘", @"↓", @"↙", @"←", @"↖"];
-        NSDictionary *attributes = @{NSFontAttributeName: [NSFont systemFontOfSize:20 weight:NSFontWeightMedium], NSForegroundColorAttributeName: Mint()};
-        for (NSInteger index = 0; index < 8; index++) {
-            CGFloat theta = M_PI_2 - index * M_PI_4;
-            NSSize size = [arrows[index] sizeWithAttributes:attributes];
-            [arrows[index] drawAtPoint:NSMakePoint(cx + 101 * cos(theta) - size.width / 2,
-                                                     cy + 70 * sin(theta) - size.height / 2) withAttributes:attributes];
-        }
-        return;
-    }
-    NSInteger cols = self.grid == 2 ? 2 : 3;
-    NSInteger rows = self.grid == 4 ? 3 : 2;
-    NSRect area = NSInsetRect(self.bounds, 8, 8);
-    CGFloat margin = 4;
-    CGFloat width = (area.size.width - (cols - 1) * margin) / cols;
-    CGFloat height = (area.size.height - (rows - 1) * margin) / rows;
-    for (NSInteger row = 0; row < rows; row++) {
-        for (NSInteger col = 0; col < cols; col++) {
-            NSColor *color = (!row && !col) ? Mint() : [Mint() colorWithAlphaComponent:0.31];
-            [color setFill];
-            NSRect tile = NSMakeRect(area.origin.x + col * (width + margin),
-                                    NSMaxY(area) - (row + 1) * height - row * margin, width, height);
-            [[NSBezierPath bezierPathWithRoundedRect:tile xRadius:5 yRadius:5] fill];
-        }
+    CGFloat cx = NSMidX(self.bounds), cy = NSMidY(self.bounds) + 2;
+    NSRect screen = NSMakeRect(cx - 36, cy - 25, 72, 50);
+    [[Mint() colorWithAlphaComponent:0.23] setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:screen xRadius:9 yRadius:9] fill];
+    [Mint() setStroke];
+    NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:screen xRadius:9 yRadius:9];
+    path.lineWidth = 1.5;
+    [path stroke];
+    [[NSBezierPath bezierPathWithRoundedRect:NSMakeRect(cx - 28, cy + 14, 56, 4) xRadius:2 yRadius:2] fill];
+    NSArray<NSString *> *arrows = @[@"↑", @"↗", @"→", @"↘", @"↓", @"↙", @"←", @"↖"];
+    NSDictionary *attributes = @{NSFontAttributeName: [NSFont systemFontOfSize:20 weight:NSFontWeightMedium], NSForegroundColorAttributeName: Mint()};
+    for (NSInteger index = 0; index < 8; index++) {
+        CGFloat theta = M_PI_2 - index * M_PI_4;
+        NSSize size = [arrows[index] sizeWithAttributes:attributes];
+        [arrows[index] drawAtPoint:NSMakePoint(cx + 101 * cos(theta) - size.width / 2,
+                                                 cy + 70 * sin(theta) - size.height / 2) withAttributes:attributes];
     }
 }
 @end
@@ -356,13 +336,12 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         _permissionButton.bezelStyle = NSBezelStyleRounded;
         [root addSubview:_permissionButton];
 
-        NSSegmentedControl *tabs = [NSSegmentedControl segmentedControlWithLabels:@[@"Gestes", @"Grille et clavier", @"Général"]
+        NSSegmentedControl *tabs = [NSSegmentedControl segmentedControlWithLabels:@[@"Gestes", @"Général"]
              trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectTab:)];
         tabs.segmentStyle = NSSegmentStyleRounded;
-        tabs.frame = NSMakeRect(27, 400, 375, 29);
+        tabs.frame = NSMakeRect(27, 400, 250, 29);
         [tabs setWidth:123 forSegment:0];
         [tabs setWidth:123 forSegment:1];
-        [tabs setWidth:123 forSegment:2];
         tabs.selectedSegment = _tab;
         [root addSubview:tabs];
         _body = [[NSView alloc] initWithFrame:NSMakeRect(26, 47, 620, 338)];
@@ -402,30 +381,10 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     else if ([key isEqualToString:@"Pinches"]) _input.pinches = on;
     else if ([key isEqualToString:@"Dock"]) _input.dock = on;
     else if ([key isEqualToString:@"MenuBar"]) _input.menuBar = on;
-    else if ([key isEqualToString:@"Shortcuts"]) _input.shortcuts = on;
     else if ([key isEqualToString:@"ReverseHorizontal"]) _input.reverseHorizontal = on;
     else if ([key isEqualToString:@"ReverseVertical"]) _input.reverseVertical = on;
     else if ([key isEqualToString:@"Preview"]) _manager.previewEnabled = on;
     else if ([key isEqualToString:@"WeeklyUpdates"]) [_updates reschedule];
-}
-
-- (void)selectGrid:(NSSegmentedControl *)sender {
-    _manager.grid = sender.selectedSegment + 2;
-    [self.defaults setInteger:_manager.grid forKey:@"Grid"];
-    [_manager hideDividers];
-    [self updateGridMenu];
-    [self renderBody];
-}
-
-- (void)selectGap:(NSSegmentedControl *)sender {
-    CGFloat gaps[] = {0, 8, 16, 24};
-    _manager.gap = gaps[sender.selectedSegment];
-    [self.defaults setDouble:_manager.gap forKey:@"Gap"];
-}
-
-- (void)selectKeys:(NSSegmentedControl *)sender {
-    _input.keys = sender.selectedSegment;
-    [self.defaults setInteger:_input.keys forKey:@"Keys"];
 }
 
 - (void)changeLogin:(NSButton *)sender {
@@ -458,7 +417,6 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         NSView *large = Card(_body, NSMakeRect(0, 87, 267, 251), Slate(), 17);
         Label(large, @"Sur la barre de titre", NSMakeRect(18, 213, 230, 21), 17, NSFontWeightSemibold, Paper());
         TRDiagram *diagram = [[TRDiagram alloc] initWithFrame:NSMakeRect(0, 39, 267, 160)];
-        diagram.compass = YES;
         [large addSubview:diagram];
         [self line:@"Survole, puis glisse à deux doigts." in:large y:17];
 
@@ -481,65 +439,26 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         return;
     }
 
-    if (_tab == 2) {
-        NSView *card = Card(_body, NSMakeRect(0, 0, 620, 338), Slate(), 17);
-        Label(card, @"Placement", NSMakeRect(18, 296, 260, 22), 17, NSFontWeightSemibold, Paper());
-        [self check:@"Afficher l’aperçu du placement" key:@"Preview" inView:card at:NSMakeRect(18, 266, 420, 22)];
-        [self line:@"Le placement s’applique quand tu lèves les doigts." in:card y:245];
+    NSView *card = Card(_body, NSMakeRect(0, 0, 620, 338), Slate(), 17);
+    Label(card, @"Placement", NSMakeRect(18, 296, 260, 22), 17, NSFontWeightSemibold, Paper());
+    [self check:@"Afficher l’aperçu du placement" key:@"Preview" inView:card at:NSMakeRect(18, 266, 420, 22)];
+    [self line:@"Le placement s’applique quand tu lèves les doigts." in:card y:245];
 
-        Label(card, @"Ouverture de session", NSMakeRect(18, 194, 350, 22), 17, NSFontWeightSemibold, Paper());
-        NSButton *login = [NSButton checkboxWithTitle:@"Lancer Traverse à l’ouverture de session" target:self action:@selector(changeLogin:)];
-        login.frame = NSMakeRect(18, 161, 350, 22);
-        login.allowsMixedState = YES;
-        [card addSubview:login];
-        _loginButton = login;
-        NSButton *approval = [NSButton buttonWithTitle:@"Autoriser dans macOS…" target:self action:@selector(openLoginSettings:)];
-        approval.frame = NSMakeRect(364, 158, 238, 28);
-        [card addSubview:approval];
-        _loginApproval = approval;
-        [self refreshLogin];
+    Label(card, @"Ouverture de session", NSMakeRect(18, 194, 350, 22), 17, NSFontWeightSemibold, Paper());
+    NSButton *login = [NSButton checkboxWithTitle:@"Lancer Traverse à l’ouverture de session" target:self action:@selector(changeLogin:)];
+    login.frame = NSMakeRect(18, 161, 350, 22);
+    login.allowsMixedState = YES;
+    [card addSubview:login];
+    _loginButton = login;
+    NSButton *approval = [NSButton buttonWithTitle:@"Autoriser dans macOS…" target:self action:@selector(openLoginSettings:)];
+    approval.frame = NSMakeRect(364, 158, 238, 28);
+    [card addSubview:approval];
+    _loginApproval = approval;
+    [self refreshLogin];
 
-        Label(card, @"Mises à jour", NSMakeRect(18, 92, 260, 22), 17, NSFontWeightSemibold, Paper());
-        [self check:@"Vérifier les mises à jour chaque semaine" key:@"WeeklyUpdates" inView:card at:NSMakeRect(18, 60, 420, 22)];
-        [self line:@"Traverse te prévient quand une nouvelle version est disponible sur GitHub." in:card y:36];
-        return;
-    }
-
-    NSView *grid = Card(_body, NSMakeRect(0, 0, 267, 338), Slate(), 17);
-    Label(grid, @"Grille", NSMakeRect(18, 300, 225, 22), 17, NSFontWeightSemibold, Paper());
-    NSSegmentedControl *gridChoice = [NSSegmentedControl segmentedControlWithLabels:@[@"2 × 2", @"3 × 2", @"3 × 3"]
-         trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectGrid:)];
-    gridChoice.frame = NSMakeRect(18, 259, 231, 29);
-    for (NSInteger i = 0; i < 3; i++) [gridChoice setWidth:74 forSegment:i];
-    gridChoice.selectedSegment = _manager.grid - 2;
-    [grid addSubview:gridChoice];
-    TRDiagram *diagram = [[TRDiagram alloc] initWithFrame:NSMakeRect(17, 146, 232, 99)];
-    diagram.grid = _manager.grid;
-    [grid addSubview:diagram];
-    [self line:@"Espacement entre les fenêtres" in:grid y:117];
-    NSSegmentedControl *gap = [NSSegmentedControl segmentedControlWithLabels:@[@"0", @"8", @"16", @"24"]
-         trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectGap:)];
-    gap.frame = NSMakeRect(18, 78, 231, 29);
-    for (NSInteger i = 0; i < 4; i++) [gap setWidth:55 forSegment:i];
-    gap.selectedSegment = MAX(0, MIN(3, (NSInteger)_manager.gap / 8));
-    [grid addSubview:gap];
-
-    NSView *keys = Card(_body, NSMakeRect(279, 0, 341, 338), Slate(), 17);
-    Label(keys, @"Raccourcis", NSMakeRect(18, 300, 260, 22), 17, NSFontWeightSemibold, Paper());
-    [self check:@"Activer les raccourcis globaux" key:@"Shortcuts" inView:keys at:NSMakeRect(18, 260, 300, 22)];
-    NSSegmentedControl *keyChoice = [NSSegmentedControl segmentedControlWithLabels:@[@"Flèches", @"WASD", @"IJKL"]
-         trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectKeys:)];
-    keyChoice.frame = NSMakeRect(18, 221, 294, 29);
-    for (NSInteger i = 0; i < 3; i++) [keyChoice setWidth:91 forSegment:i];
-    keyChoice.selectedSegment = _input.keys;
-    [keys addSubview:keyChoice];
-    [self line:@"⌥⌘ + direction   Placer ou minimiser" in:keys y:188];
-    [self line:@"⇧⌥⌘ + direction   Déplacer vers un écran" in:keys y:161];
-    [self line:@"⌥⌘ 1–9   Demi-écrans et coins" in:keys y:134];
-    [self line:@"⇧⌥⌘ 1–9   Cases de la grille" in:keys y:107];
-    [self line:@"⌥⌘ F   Plein écran     ⌥⌘ Z   Restaurer" in:keys y:80];
-    [self line:@"⌥⌘ G   Afficher ou masquer les séparateurs" in:keys y:54];
-
+    Label(card, @"Mises à jour", NSMakeRect(18, 92, 260, 22), 17, NSFontWeightSemibold, Paper());
+    [self check:@"Vérifier les mises à jour chaque semaine" key:@"WeeklyUpdates" inView:card at:NSMakeRect(18, 60, 420, 22)];
+    [self line:@"Traverse te prévient quand une nouvelle version est disponible sur GitHub." in:card y:36];
 }
 @end
 
