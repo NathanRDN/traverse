@@ -41,7 +41,21 @@ Change each swipe axis independently in **Gestes**. Configure global shortcuts a
 
 ## Built for the menu bar
 
-The Rust engine recognizes swipe paths and computes window layouts. Native AppKit, Quartz and Accessibility APIs handle windows and input. Traverse runs locally without telemetry or an account. On one Apple silicon Mac, the app’s idle physical memory footprint was about 13 MB with settings closed.
+The Rust engine recognizes swipe paths and computes window layouts. Native AppKit, Quartz and Accessibility APIs handle windows and input. Traverse runs locally without telemetry or an account.
+
+## Price and performance
+
+| | Traverse | Swish |
+| --- | ---: | ---: |
+| **Price** | **Free (€0)** | **€12 one-time in France** |
+| RAM at idle after relaunch | 14.1 MiB | 15.4 MiB |
+| RAM with settings open | 25.3 MiB | 36.9 MiB |
+| CPU at idle | <0.01% | <0.01% |
+| Median app launch time | 0.10 s | 0.95 s |
+
+Swish's price is tax-inclusive, as quoted by its checkout for France on 8 December 2026. [Swish product page](https://highlyopinionated.co/swish/) · [Paddle price quote](https://checkout.paddle.com/api/1.0/prices?product_id=561930&quantity=1)
+
+Measured on one Apple M3 Pro Mac running macOS 27.2.1, with Traverse 1.0.3 and Swish 1.13.3 (Setapp). RAM is the median physical footprint of each app's main process. Launch times are medians of seven alternating launches per app, timed until macOS reported the app as launched.
 
 ## Build from source
 
