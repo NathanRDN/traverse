@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Manage placement previews and launch at login in the new **Général** settings tab.
+- Turn previews off to skip overlay rendering and release the preview panel.
+- Get an optional weekly prompt when a newer stable release is available on GitHub.
+
 ## 1.0.4
 
 First public release.

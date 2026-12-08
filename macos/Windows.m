@@ -352,6 +352,14 @@ static NSColor *Accent(void) { return [NSColor colorWithSRGBRed:0.21 green:0.84 
     return CGRectIsEmpty(goal) ? CGRectNull : goal;
 }
 
+- (void)setPreviewEnabled:(BOOL)enabled {
+    _previewEnabled = enabled;
+    if (!enabled) {
+        [self hidePreview];
+        _preview = nil;
+    }
+}
+
 - (void)preview:(NSInteger)action target:(TRTarget *)target {
     if (!self.previewEnabled || !action || AXFlag(AXElement(target.element), FullScreenAttribute)) {
         [self hidePreview]; return;

@@ -39,6 +39,14 @@ The release is ad-hoc signed and has not been notarized. macOS may ask you to re
 
 Change each swipe axis independently in **Gestes**. Configure global shortcuts and spacing in **Grille et clavier**. Use **⌥⌘Z** to restore the previous window size and **⌥⌘G** to show shared dividers. Spaces gestures use the macOS Mission Control shortcuts. Some apps enforce a minimum window size.
 
+## Preferences
+
+Open **Réglages… › Général** from the Traverse menu.
+
+- Turn off **Afficher l’aperçu du placement** to hide the overlay. Lift your fingers to apply the placement, including after a turn.
+- Enable **Lancer Traverse à l’ouverture de session** to start Traverse when you log in to your Mac.
+- **Vérifier les mises à jour chaque semaine** is on by default. While Traverse is running, it checks GitHub at most once every seven days, including across relaunches. A newer stable release triggers a prompt with a link to its download. The network process exits after each check.
+
 ## Built for the menu bar
 
 The Rust engine recognizes swipe paths and computes window layouts. Native AppKit, Quartz and Accessibility APIs handle windows and input. Traverse runs locally without telemetry or an account.

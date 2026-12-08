@@ -1,4 +1,5 @@
 #import "Traverse.h"
+#import "Updates.h"
 #import <ServiceManagement/ServiceManagement.h>
 
 static NSColor *Color(CGFloat red, CGFloat green, CGFloat blue) {
@@ -80,6 +81,9 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
 @implementation TRApp {
     TRWindowManager *_manager;
     TRInput *_input;
+    TRUpdates *_updates;
+    __weak NSButton *_loginButton;
+    __weak NSButton *_loginApproval;
     NSStatusItem *_statusItem;
     NSMenu *_menu;
     NSMenuItem *_permissionsItem;
@@ -105,7 +109,7 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     [defaults registerDefaults:@{
         @"Swipes":@YES, @"Pinches":@YES, @"Dock":@YES, @"MenuBar":@NO,
         @"Shortcuts":@YES, @"Preview":@YES, @"ReverseHorizontal":@(previousInversion), @"ReverseVertical":@NO,
-        @"Grid":@2, @"Gap":@8, @"Keys":@0, @"Paused":@NO
+        @"WeeklyUpdates":@YES, @"Grid":@2, @"Gap":@8, @"Keys":@0, @"Paused":@NO
     }];
     _manager = [TRWindowManager new];
     _manager.grid = MAX(2, MIN(4, [defaults integerForKey:@"Grid"]));
@@ -124,6 +128,13 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     _input.shortcuts = [defaults boolForKey:@"Shortcuts"];
     _paused = [defaults boolForKey:@"Paused"];
 
+    NSString *version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    _updates = [[TRUpdates alloc] initWithDefaults:defaults installedVersion:version updateAvailable:^(NSString *latest, NSURL *url) {
+        [weakSelf offerUpdate:latest url:url];
+    }];
+    [NSWorkspace.sharedWorkspace.notificationCenter addObserver:self selector:@selector(woke:)
+                                                          name:NSWorkspaceDidWakeNotification object:nil];
+    [_updates reschedule];
     [self createMenu];
     [self refreshPermissions];
     if (![defaults boolForKey:@"HasLaunched"]) {
@@ -131,6 +142,20 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         [self openSettings:nil];
     }
 }
+
+- (void)woke:(NSNotification *)notification { [_updates reschedule]; }
+
+- (void)offerUpdate:(NSString *)version url:(NSURL *)url {
+    NSAlert *alert = [NSAlert new];
+    alert.messageText = [NSString stringWithFormat:@"Traverse %@ est disponible", version];
+    alert.informativeText = @"Tu peux consulter les nouveautés et télécharger la mise à jour sur GitHub.";
+    [alert addButtonWithTitle:@"Voir la mise à jour"];
+    [alert addButtonWithTitle:@"Plus tard"];
+    [NSApp activateIgnoringOtherApps:YES];
+    if ([alert runModal] == NSAlertFirstButtonReturn) [NSWorkspace.sharedWorkspace openURL:url];
+}
+
+- (void)applicationDidBecomeActive:(NSNotification *)notification { [self refreshLogin]; }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
     [_input stop];
@@ -331,12 +356,13 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         _permissionButton.bezelStyle = NSBezelStyleRounded;
         [root addSubview:_permissionButton];
 
-        NSSegmentedControl *tabs = [NSSegmentedControl segmentedControlWithLabels:@[@"Gestes", @"Grille et clavier"]
+        NSSegmentedControl *tabs = [NSSegmentedControl segmentedControlWithLabels:@[@"Gestes", @"Grille et clavier", @"Général"]
              trackingMode:NSSegmentSwitchTrackingSelectOne target:self action:@selector(selectTab:)];
         tabs.segmentStyle = NSSegmentStyleRounded;
-        tabs.frame = NSMakeRect(27, 400, 250, 29);
+        tabs.frame = NSMakeRect(27, 400, 375, 29);
         [tabs setWidth:123 forSegment:0];
         [tabs setWidth:123 forSegment:1];
+        [tabs setWidth:123 forSegment:2];
         tabs.selectedSegment = _tab;
         [root addSubview:tabs];
         _body = [[NSView alloc] initWithFrame:NSMakeRect(26, 47, 620, 338)];
@@ -348,6 +374,7 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         [self renderBody];
     }
     [self refreshPermissions];
+    [self refreshLogin];
     [self updateFooter];
     [NSApp activateIgnoringOtherApps:YES];
     [_settings makeKeyAndOrderFront:nil];
@@ -379,6 +406,7 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     else if ([key isEqualToString:@"ReverseHorizontal"]) _input.reverseHorizontal = on;
     else if ([key isEqualToString:@"ReverseVertical"]) _input.reverseVertical = on;
     else if ([key isEqualToString:@"Preview"]) _manager.previewEnabled = on;
+    else if ([key isEqualToString:@"WeeklyUpdates"]) [_updates reschedule];
 }
 
 - (void)selectGrid:(NSSegmentedControl *)sender {
@@ -403,15 +431,22 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
 - (void)changeLogin:(NSButton *)sender {
     NSError *error = nil;
     SMAppService *service = SMAppService.mainAppService;
-    BOOL enable = sender.state == NSControlStateValueOn;
-    BOOL ok = enable ? [service registerAndReturnError:&error] : [service unregisterAndReturnError:&error];
-    if (!ok) {
-        sender.state = enable ? NSControlStateValueOff : NSControlStateValueOn;
-        [self showMessage:error.localizedDescription ?: @"Déplace Traverse dans Applications pour le lancer au démarrage."];
-    } else if (service.status == SMAppServiceStatusRequiresApproval) {
-        [self showMessage:@"Autorise Traverse dans Général › Ouverture et extensions."];
-    }
+    BOOL registered = service.status == SMAppServiceStatusEnabled || service.status == SMAppServiceStatusRequiresApproval;
+    BOOL ok = registered ? [service unregisterAndReturnError:&error] : [service registerAndReturnError:&error];
+    [self refreshLogin];
+    if (!ok) [self showMessage:error.localizedDescription ?: @"Déplace Traverse dans Applications et réessaie."];
 }
+
+- (void)refreshLogin {
+    if (!_loginButton) return;
+    SMAppServiceStatus status = SMAppService.mainAppService.status;
+    BOOL pending = status == SMAppServiceStatusRequiresApproval;
+    _loginButton.state = pending ? NSControlStateValueMixed :
+                         status == SMAppServiceStatusEnabled ? NSControlStateValueOn : NSControlStateValueOff;
+    _loginApproval.hidden = !pending;
+}
+
+- (void)openLoginSettings:(id)sender { [SMAppService openSystemSettingsLoginItems]; }
 
 - (void)line:(NSString *)text in:(NSView *)view y:(CGFloat)y {
     Label(view, text, NSMakeRect(19, y, NSWidth(view.bounds) - 36, 16), 12, NSFontWeightRegular, Faint());
@@ -446,6 +481,30 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
         return;
     }
 
+    if (_tab == 2) {
+        NSView *card = Card(_body, NSMakeRect(0, 0, 620, 338), Slate(), 17);
+        Label(card, @"Placement", NSMakeRect(18, 296, 260, 22), 17, NSFontWeightSemibold, Paper());
+        [self check:@"Afficher l’aperçu du placement" key:@"Preview" inView:card at:NSMakeRect(18, 266, 420, 22)];
+        [self line:@"Le placement s’applique quand tu lèves les doigts." in:card y:245];
+
+        Label(card, @"Ouverture de session", NSMakeRect(18, 194, 350, 22), 17, NSFontWeightSemibold, Paper());
+        NSButton *login = [NSButton checkboxWithTitle:@"Lancer Traverse à l’ouverture de session" target:self action:@selector(changeLogin:)];
+        login.frame = NSMakeRect(18, 161, 350, 22);
+        login.allowsMixedState = YES;
+        [card addSubview:login];
+        _loginButton = login;
+        NSButton *approval = [NSButton buttonWithTitle:@"Autoriser dans macOS…" target:self action:@selector(openLoginSettings:)];
+        approval.frame = NSMakeRect(364, 158, 238, 28);
+        [card addSubview:approval];
+        _loginApproval = approval;
+        [self refreshLogin];
+
+        Label(card, @"Mises à jour", NSMakeRect(18, 92, 260, 22), 17, NSFontWeightSemibold, Paper());
+        [self check:@"Vérifier les mises à jour chaque semaine" key:@"WeeklyUpdates" inView:card at:NSMakeRect(18, 60, 420, 22)];
+        [self line:@"Traverse te prévient quand une nouvelle version est disponible sur GitHub." in:card y:36];
+        return;
+    }
+
     NSView *grid = Card(_body, NSMakeRect(0, 0, 267, 338), Slate(), 17);
     Label(grid, @"Grille", NSMakeRect(18, 300, 225, 22), 17, NSFontWeightSemibold, Paper());
     NSSegmentedControl *gridChoice = [NSSegmentedControl segmentedControlWithLabels:@[@"2 × 2", @"3 × 2", @"3 × 3"]
@@ -464,7 +523,6 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     for (NSInteger i = 0; i < 4; i++) [gap setWidth:55 forSegment:i];
     gap.selectedSegment = MAX(0, MIN(3, (NSInteger)_manager.gap / 8));
     [grid addSubview:gap];
-    [self check:@"Afficher l’aperçu du placement" key:@"Preview" inView:grid at:NSMakeRect(18, 29, 232, 22)];
 
     NSView *keys = Card(_body, NSMakeRect(279, 0, 341, 338), Slate(), 17);
     Label(keys, @"Raccourcis", NSMakeRect(18, 300, 260, 22), 17, NSFontWeightSemibold, Paper());
@@ -481,10 +539,7 @@ static NSView *Card(NSView *view, NSRect frame, NSColor *color, CGFloat radius) 
     [self line:@"⇧⌥⌘ 1–9   Cases de la grille" in:keys y:107];
     [self line:@"⌥⌘ F   Plein écran     ⌥⌘ Z   Restaurer" in:keys y:80];
     [self line:@"⌥⌘ G   Afficher ou masquer les séparateurs" in:keys y:54];
-    NSButton *login = [NSButton checkboxWithTitle:@"Ouvrir à la connexion" target:self action:@selector(changeLogin:)];
-    login.frame = NSMakeRect(18, 22, 300, 21);
-    login.state = SMAppService.mainAppService.status == SMAppServiceStatusEnabled ? NSControlStateValueOn : NSControlStateValueOff;
-    [keys addSubview:login];
+
 }
 @end
 

@@ -235,11 +235,13 @@ static CGEventRef EventTap(CGEventTapProxy proxy, CGEventType type, CGEventRef e
     NSInteger action = tr_action(direction, (int)_scrollTarget.surface, _scrollMode, (int)_manager.grid);
     if (_scrollAction != action) {
         _scrollAction = action;
-        NSUInteger generation = ++_previewGeneration;
-        TRTarget *target = _scrollTarget;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (self->_previewGeneration == generation) [self->_manager preview:action target:target];
-        });
+        if (_manager.previewEnabled) {
+            NSUInteger generation = ++_previewGeneration;
+            TRTarget *target = _scrollTarget;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (self->_previewGeneration == generation) [self->_manager preview:action target:target];
+            });
+        }
     }
     dispatch_time_t deadline = _scrollUsesPhases ? DISPATCH_TIME_FOREVER
         : dispatch_time(DISPATCH_TIME_NOW, 135 * NSEC_PER_MSEC);

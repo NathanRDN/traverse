@@ -32,7 +32,7 @@ build_architecture() {
   xcrun clang -arch "$architecture" -mmacosx-version-min=13.0 -fobjc-arc -O2 \
     -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -Wl,-dead_strip \
     -framework AppKit -framework Carbon -framework ApplicationServices -framework QuartzCore \
-    -framework ServiceManagement macos/App.m macos/Input.m macos/Windows.m \
+    -framework ServiceManagement macos/App.m macos/Input.m macos/Windows.m macos/Updates.m \
     "${CARGO_TARGET_DIR:-target}/$rust_target/release/libtraverse_engine.a" -o "$binary"
   xcrun strip -x "$binary"
 }
