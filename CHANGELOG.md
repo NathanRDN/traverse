@@ -2,8 +2,18 @@
 
 ## 1.0.8
 
-- Fix windows snapping back to the original display when resizing takes longer than expected.
-- Keep minimum-width windows inside the destination display and retry clipped resizes once.
+**🐛 Bug fixes**
+
+- Fixed windows snapping back to their original display.
+- Improved compatibility with WhatsApp and Microsoft Outlook.
+- Improved handling of applications with minimum window sizes.
+- Fixed incomplete resizing when moving between displays.
+
+**📦 Installation**
+
+- Added a drag-and-drop DMG installer.
+- Simplified installation instructions.
+- No Rust or developer tools required.
 
 ## 1.0.7
 
