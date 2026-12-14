@@ -7,7 +7,7 @@
 <p align="center">Free, native window management for macOS. Arrange windows with two fingers.</p>
 
 <p align="center">
-  <a href="https://github.com/NathanRDN/traverse/releases/latest/download/Traverse-macOS.zip"><strong>Download for macOS</strong></a>
+  <a href="https://github.com/NathanRDN/traverse/releases/latest/download/Traverse.dmg"><strong>Download for macOS (.dmg)</strong></a>
   · <a href="docs/guide-fr.md">Guide en français</a>
   · <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -18,7 +18,9 @@
 
 ## Get started
 
-1. Download and unzip `Traverse-macOS.zip`, move `Traverse.app` to **Applications**, and open it.
+[Download Traverse.dmg](https://github.com/NathanRDN/traverse/releases/latest/download/Traverse.dmg). The app is ready to use. No Rust, Xcode or Terminal required.
+
+1. Open the disk image, drag **Traverse** onto **Applications**, then launch Traverse from your Applications folder.
 2. Select **Autoriser** and enable Traverse in **System Settings › Privacy & Security › Accessibility**. If prompted, also enable **Input Monitoring**.
 3. Hover over the top of a window and swipe with two fingers.
 
@@ -65,7 +67,7 @@ Swish's price is tax-inclusive, as quoted by its checkout for France on 8 Decemb
 
 Measured on one Apple M3 Pro Mac running macOS 27.2.1, with Traverse 1.0.3 and Swish 1.13.3 (Setapp). RAM is the median physical footprint of each app's main process. Launch times are medians of seven alternating launches per app, timed until macOS reported the app as launched.
 
-## Build from source
+## Build from source (developers only)
 
 You’ll need Rust 1.85+ and Xcode or the Xcode command-line tools.
 
@@ -79,6 +81,7 @@ The app is built at `dist/Traverse.app`. To compile both architectures in one bu
 ```sh
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 ./build.sh --universal
+./tools/package-dmg.sh
 ```
 
 The build uses a local ad-hoc signature. Grant Accessibility to the copy you run.
