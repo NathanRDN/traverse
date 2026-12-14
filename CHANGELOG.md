@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.8
+
+- Fix windows snapping back to the original display when resizing takes longer than expected.
+- Keep minimum-width windows inside the destination display and retry clipped resizes once.
+
 ## 1.0.7
 
 - Check for updates on demand in **Général**, including when weekly checks are off.

@@ -56,32 +56,6 @@ static CGRect AXFrame(AXUIElementRef element) {
     return (CGRect){origin, dimensions};
 }
 
-static BOOL AXSetFrame(AXUIElementRef element, CGRect goal) {
-    if (!AXCanSet(element, @"AXPosition")) return NO;
-    CGRect before = AXFrame(element);
-    if (CGRectIsNull(before)) return NO;
-    if (NearRect(before, goal)) return YES;
-    if (!AXCanSet(element, @"AXSize")) return NO;
-
-    CGPoint origin = goal.origin;
-    CGSize size = goal.size;
-    id point = CFBridgingRelease(AXValueCreate(kAXValueCGPointType, &origin));
-    id dimensions = CFBridgingRelease(AXValueCreate(kAXValueCGSizeType, &size));
-
-    // Move first so the destination display's limits apply before the final resize.
-    AXSet(element, @"AXPosition", point);
-    AXError resized = AXSet(element, @"AXSize", dimensions);
-    AXSet(element, @"AXPosition", point);
-    CGRect actual = AXFrame(element);
-    if (resized == kAXErrorSuccess && !CGRectIsNull(actual)) return YES;
-
-    CGPoint oldOrigin = before.origin;
-    CGSize oldSize = before.size;
-    AXSet(element, @"AXPosition", CFBridgingRelease(AXValueCreate(kAXValueCGPointType, &oldOrigin)));
-    AXSet(element, @"AXSize", CFBridgingRelease(AXValueCreate(kAXValueCGSizeType, &oldSize)));
-    return NO;
-}
-
 static CGRect QuartzRect(NSRect frame) {
     CGFloat top = NSMaxY(NSScreen.screens.firstObject.frame);
     return CGRectMake(frame.origin.x, top - NSMaxY(frame), frame.size.width, frame.size.height);
@@ -105,6 +79,52 @@ static NSScreen *ScreenForFrame(CGRect frame) {
 }
 
 static NSNumber *ScreenID(NSScreen *screen) { return screen.deviceDescription[@"NSScreenNumber"]; }
+
+static void SetOrigin(AXUIElementRef window, CGPoint origin) {
+    AXSet(window, @"AXPosition", CFBridgingRelease(AXValueCreate(kAXValueCGPointType, &origin)));
+}
+
+static BOOL AXSetFrame(AXUIElementRef window, CGRect goal) {
+    // Committing a resize can take longer than the 75 ms used for pointer hit testing.
+    AXUIElementSetMessagingTimeout(window, 0.6f);
+    CGRect before = AXFrame(window);
+    if (CGRectIsEmpty(before) || CGRectIsEmpty(goal)) return NO;
+    if (NearRect(before, goal)) return YES;
+    if (!AXCanSet(window, @"AXPosition")) return NO;
+
+    NSScreen *destination = ScreenForFrame(goal);
+    if (!CGPointEqualToPoint(before.origin, goal.origin)) SetOrigin(window, goal.origin);
+    id dimensions = nil;
+    if (!CGSizeEqualToSize(before.size, goal.size) && AXCanSet(window, @"AXSize")) {
+        CGSize size = goal.size;
+        dimensions = CFBridgingRelease(AXValueCreate(kAXValueCGSizeType, &size));
+        AXSet(window, @"AXSize", dimensions);
+    }
+
+    // Some apps enforce a minimum size or report a timeout after applying the change.
+    CGRect actual = AXFrame(window);
+    // A window can be clipped to the old display until its origin settles.
+    if (dimensions && !CGRectIsEmpty(actual) &&
+        (actual.size.width < goal.size.width - 1 || actual.size.height < goal.size.height - 1)) {
+        SetOrigin(window, goal.origin);
+        AXSet(window, @"AXSize", dimensions);
+        actual = AXFrame(window);
+    }
+    CGPoint origin = goal.origin;
+    if (!CGRectIsEmpty(actual) && destination) {
+        CGRect area = QuartzRect(destination.visibleFrame);
+        if (CGRectContainsRect(area, goal)) {
+            origin.x = MAX(CGRectGetMinX(area), MIN(origin.x, CGRectGetMaxX(area) - actual.size.width));
+            origin.y = MAX(CGRectGetMinY(area), MIN(origin.y, CGRectGetMaxY(area) - actual.size.height));
+        }
+    }
+    if (CGRectIsEmpty(actual) || !CGPointEqualToPoint(actual.origin, origin)) {
+        SetOrigin(window, origin);
+        actual = AXFrame(window);
+    }
+    if (CGRectIsEmpty(actual) || ScreenForFrame(actual) != destination) return NO;
+    return NearRect(actual, goal) || !CGRectEqualToRect(actual, before);
+}
 
 static CGPoint Pointer(void) {
     CGEventRef event = CGEventCreate(NULL);
